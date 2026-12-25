@@ -1,0 +1,8 @@
+# bootc-image-builder configuration for local VM testing.
+# Creates a test account (tester / dripshell) with sudo access so the VM boots
+# directly to the Plasma Login Manager screen without needing an installer.
+
+[[customizations.user]]
+name = "tester"
+password = "dripshell"
+groups = ["wheel"]

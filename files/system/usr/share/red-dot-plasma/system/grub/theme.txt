@@ -1,0 +1,45 @@
+# Red Dot GRUB theme
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#000000"
+terminal-font: "Space Grotesk Regular 18"
+
++ boot_menu {
+    left = 34%
+    top = 40%
+    width = 32%
+    height = 42%
+    item_font = "Space Grotesk Regular 26"
+    item_color = "#9a9a9a"
+    selected_item_color = "#ffffff"
+    selected_item_font = "Space Grotesk Regular 26"
+    item_height = 44
+    item_padding = 22
+    item_spacing = 12
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ label {
+    id = "__timeout__"
+    left = 0
+    top = 90%
+    width = 100%
+    align = "center"
+    font = "Space Grotesk Regular 18"
+    color = "#666666"
+    text = "starting in %d"
+}
+
++ label {
+    left = 0
+    top = 94%
+    width = 100%
+    align = "center"
+    font = "Space Grotesk Regular 18"
+    color = "#444444"
+    text = "enter to boot  ·  e to edit  ·  c for console"
+}

@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: dripshell
+description: Bazzite (KDE Plasma) customized with Red Dot Plasma ("DripShell")
+
+base-image: ghcr.io/ublue-os/bazzite
+image-version: stable
+
+modules:
+  # Install dependencies required by Red Dot Plasma (monochrome icon generator,
+  # launcher patching, and Plymouth script plugin for the boot splash) plus krema.
+  - type: dnf
+    repos:
+      copr:
+        - isac322/krema
+    install:
+      packages:
+        - patch
+        - python3-numpy
+        - python3-pyqt6
+        - python3-pillow
+        - plymouth-plugin-script
+        - krema
+
+  # Copy vendored Red Dot Plasma assets, system configs (dracut, Plymouth,
+  # Plasma Login Manager defaults, tmpfiles.d), and ujust helper scripts.
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # Build & bake system-wide Red Dot Plasma assets ("DripShell" wordmark,
+  # fonts, color schemes, wallpapers, icons, NonDot launcher, Gooey Clock,
+  # lockscreen shell, KWin swipe effect, Plymouth splash, PLM theme, GRUB art).
+  - type: script
+    scripts:
+      - install-red-dot-system.sh
+
+  # Expose user-space apply/undo/GRUB/monochrome commands via `ujust`.
+  - type: justfiles
+    include:
+      - red-dot.just
+
+  # Regenerate the initramfs so the Plymouth "red-dot" splash and Space Grotesk
+  # font (for LUKS password prompts) are baked into the boot image.
+  - type: initramfs
+
+  # Container signing metadata for GitHub Container Registry (GHCR).
+  - type: signing

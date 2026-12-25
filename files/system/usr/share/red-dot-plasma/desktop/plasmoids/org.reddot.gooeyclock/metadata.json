@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.reddot.gooeyclock","Name":"Red Dot Gooey Clock","Description":"Fluid clock and date; digits melt into each other as the minute changes","Category":"Date and Time","Icon":"preferences-system-time","License":"MIT","Version":"1.0"},"X-Plasma-API-Minimum-Version":"6.0"}

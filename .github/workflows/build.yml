@@ -1,0 +1,22 @@
+name: Build DripShell Bazzite Image
+
+on:
+  schedule:
+    - cron: '00 04 * * *'
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & Push OCI Image
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: blue-build/github-action/.github/workflows/build.yml@v1
+    with:
+      recipe: recipe.yml
+    secrets:
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}

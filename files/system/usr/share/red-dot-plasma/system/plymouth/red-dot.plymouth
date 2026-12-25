@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Red Dot
+Description=Black screen, dot-matrix word and three pulsing dots
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/red-dot
+ScriptFile=/usr/share/plymouth/themes/red-dot/red-dot.script

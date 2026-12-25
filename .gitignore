@@ -1,0 +1,7 @@
+output/
+Containerfile.generated
+.bluebuild-scripts*
+cosign.key
+*.iso
+*.qcow2
+/.bluebuild-scripts_*

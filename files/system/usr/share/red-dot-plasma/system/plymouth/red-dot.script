@@ -1,0 +1,84 @@
+// Boot splash: your word in the middle, three dots pulsing under it, the last one red.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth(); H = Window.GetHeight();
+X0 = Window.GetX(); Y0 = Window.GetY();
+
+logo.image = Image("wordmark.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(X0 + W / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Y0 + H / 2 - logo.image.GetHeight() / 2 - 20);
+logo.sprite.SetOpacity(0);
+
+white = Image("dot-white.png"); red = Image("dot-red.png");
+gap = 26; dotY = Y0 + H / 2 + logo.image.GetHeight() / 2 + 40;
+for (i = 0; i < 3; i++) {
+    if (i == 2) dots[i] = Sprite(red); else dots[i] = Sprite(white);
+    dots[i].SetX(X0 + W / 2 - white.GetWidth() / 2 + (i - 1) * gap);
+    dots[i].SetY(dotY);
+    dots[i].SetOpacity(0);
+}
+
+global.t = 0; global.fade = 0; global.asking = 0;
+fun refresh() {
+    global.t++;
+    if (global.fade < 1) global.fade += 0.04;
+    if (global.fade > 1) global.fade = 1;
+    logo.sprite.SetOpacity(fade);
+    for (i = 0; i < 3; i++) {
+        // each dot lights in turn: a 1.2 s cycle at 50 frames per second
+        p = t - i * 12; if (p < 0) p = 0;
+        p = p - Math.Int(p / 60) * 60;
+        if (p < 30) a = Math.Sin(p / 30 * 3.14159); else a = 0;
+        if (global.asking) dots[i].SetOpacity(0); else dots[i].SetOpacity(fade * (0.18 + 0.82 * a));
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+// ----- password prompt (disk unlock) -----
+prompt.sprite = Sprite(); bullets.sprite = Sprite(); line.sprite = Sprite(Image("line.png"));
+line.sprite.SetOpacity(0);
+bullet = Image("bullet.png");
+for (i = 0; i < 24; i++) { bs[i] = Sprite(bullet); bs[i].SetOpacity(0); }
+fun show_password(text, count) {
+    global.asking = 1;
+    prompt.image = Image.Text(text, 1, 1, 1, 0.7, "Space Grotesk 13");
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetX(X0 + W / 2 - prompt.image.GetWidth() / 2);
+    prompt.sprite.SetY(dotY - 6); prompt.sprite.SetOpacity(1);
+    line.sprite.SetX(X0 + W / 2 - 180); line.sprite.SetY(dotY + 70); line.sprite.SetOpacity(1);
+    n = count; if (n > 24) n = 24;
+    for (i = 0; i < 24; i++) {
+        bs[i].SetX(X0 + W / 2 - n * 8 + i * 16 + 3); bs[i].SetY(dotY + 46);
+        if (i < n) bs[i].SetOpacity(1); else bs[i].SetOpacity(0);
+    }
+}
+fun show_question(text, answer) {
+    global.asking = 1;
+    prompt.image = Image.Text(text + "  " + answer, 1, 1, 1, 0.7, "Space Grotesk 13");
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetX(X0 + W / 2 - prompt.image.GetWidth() / 2);
+    prompt.sprite.SetY(dotY - 6); prompt.sprite.SetOpacity(1);
+}
+fun show_normal() {
+    global.asking = 0;
+    prompt.sprite.SetOpacity(0); line.sprite.SetOpacity(0);
+    for (i = 0; i < 24; i++) bs[i].SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(show_password);
+Plymouth.SetDisplayQuestionFunction(show_question);
+Plymouth.SetDisplayNormalFunction(show_normal);
+
+// ----- messages (fsck and the like), bottom of the screen -----
+msg.sprite = Sprite();
+fun show_message(text) {
+    msg.image = Image.Text(text, 1, 1, 1, 0.55, "Space Grotesk 11");
+    msg.sprite.SetImage(msg.image);
+    msg.sprite.SetX(X0 + W / 2 - msg.image.GetWidth() / 2);
+    msg.sprite.SetY(Y0 + H - 80);
+}
+fun hide_message(text) { msg.sprite.SetOpacity(0); }
+fun show_message_wrap(text) { msg.sprite.SetOpacity(1); show_message(text); }
+Plymouth.SetMessageFunction(show_message_wrap);
+Plymouth.SetHideMessageFunction(hide_message);

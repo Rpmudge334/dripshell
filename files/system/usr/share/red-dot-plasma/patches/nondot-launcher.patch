@@ -1,0 +1,351 @@
+--- nondot/contents/config/main.xml
++++ nd2/contents/config/main.xml
+@@ -28,7 +28,7 @@
+     </entry>
+     <entry name="accentColor" type="Color">
+       <label>Color de acento de las apps activas.</label>
+-      <default>215,25,33</default>
++      <default>#D71921</default>
+     </entry>
+     <entry name="use24Hour" type="Bool">
+       <label>Mostrar la hora en formato de 24 horas.</label>
+--- nondot/contents/ui/AppModels.qml
++++ nd2/contents/ui/AppModels.qml
+@@ -29,10 +29,8 @@
+         showTopLevelItems: false
+         showRecentApps: false
+         showRecentDocs: false
+-        showRecentFolders: false
+         showPowerSession: false
+         showFavoritesPlaceholder: false
+-        showRootSeparator: false
+         highlightNewlyInstalledApps: false
+         appNameFormat: 0
+     }
+--- nondot/contents/ui/AppTile.qml
++++ nd2/contents/ui/AppTile.qml
+@@ -8,6 +8,7 @@
+     property string label: ""
+     property var iconSource: ""
+     property bool listMode: false
++    property bool mono: false      // white glyph on a dark disc
+     property real u: 10
+     property string fontFamily: ""
+     // Seleccionada con el teclado (flechas)
+@@ -31,10 +32,20 @@
+         width: tile.u * (tile.listMode ? 6 : 7.8)
+         height: width
+         source: tile.iconSource
++        visible: !tile.mono
+         x: tile.listMode ? tile.u * 1.6 : (tile.width - width) / 2
+         y: tile.listMode ? (tile.height - height) / 2 : tile.u * 1.1
+     }
+ 
++    Loader {
++        active: tile.mono
++        x: icon.x
++        y: icon.y
++        width: icon.width
++        height: icon.height
++        sourceComponent: MonoIcon { source: tile.iconSource }
++    }
++
+     Text {
+         id: name
+         text: tile.label
+--- nondot/contents/ui/AppView.qml
++++ nd2/contents/ui/AppView.qml
+@@ -6,6 +6,7 @@
+ 
+     property real u: 10
+     property bool listMode: false
++    property bool mono: false
+     property int fixedColumns: 6
+     property real rowHeight: u * 14
+     property string fontFamily: ""
+@@ -60,6 +61,7 @@
+         u: view.u
+         label: display
+         iconSource: decoration
++        mono: view.mono
+         listMode: view.listMode
+         selected: view.showCurrent && GridView.isCurrentItem
+         accent: view.accent
+--- nondot/contents/ui/CategoryCards.qml
++++ nd2/contents/ui/CategoryCards.qml
+@@ -25,7 +25,7 @@
+ 
+     readonly property real rowH: u * 5.8
+     readonly property real rowGap: u * 1.0
+-    readonly property real tabW: u * 3.8
++    readonly property real tabW: u * 6.6
+ 
+     clip: true
+ 
+@@ -95,21 +95,18 @@
+                             NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                         }
+ 
+-                        // Pestaña: inicial de la categoría (solo con animaciones)
+-                        Text {
+-                            visible: cards.animated
+-                            x: 0
+-                            width: cards.tabW
++                        // Pestaña: logotipo de puntos de la categoría
++                        DotGlyph {
++                            x: (cards.tabW - width) / 2
++                            size: cards.u * 4.4
+                             anchors.verticalCenter: parent.verticalCenter
+-                            horizontalAlignment: Text.AlignHCenter
+-                            text: row.modelData.name.charAt(0).toUpperCase()
+-                            color: row.ink
+-                            font.family: cards.fontFamily
+-                            font.pixelSize: cards.u * 2.6
++                            name: row.modelData.name
++                            ink: row.ink
++                            accent: cards.accent
+                         }
+ 
+                         MarqueeText {
+-                            x: cards.animated ? cards.tabW : cards.u * 2.4
++                            x: cards.tabW
+                             width: parent.width - x - cards.u * 6
+                             anchors.verticalCenter: parent.verticalCenter
+                             text: row.modelData.name
+--- nondot/contents/ui/Dashboard.qml
++++ nd2/contents/ui/Dashboard.qml
+@@ -25,6 +25,7 @@
+ 
+     // Interfaz
+     property bool gridMode: true
++    property bool monoIcons: false
+ 
+     // Ajustes (los enlaza LauncherButton con la configuración del plasmoid)
+     // Idioma de la interfaz ("en" o "es"); lo enlaza LauncherButton con los ajustes
+@@ -65,6 +66,7 @@
+     property int marqueeMode: 1
+     property bool animCardsMarquee: true
+     signal rightPanelRequested(int mode)
++    signal monoRequested(bool on)
+     readonly property bool fxFade: animations && animFade
+     readonly property bool fxClock: animations && animClock
+     readonly property bool fxTyping: animations && animTyping
+@@ -173,7 +175,7 @@
+     readonly property real stackGap: u * 1.6
+     // Sin la barra de apps activas, la cuadrícula gana una fila y se centra del todo
+     readonly property bool taskbarActive: showTaskbar && taskLoader.status !== Loader.Error
+-    readonly property int extraRows: taskbarActive ? 0 : 1
++    readonly property int extraRows: 0   // an extra row pushes the clock off the top
+     readonly property real stackOffset: taskbarActive ? u * 3 : 0
+     readonly property real quickH: cellH + gridPad * 2
+     readonly property real allH: (3 + extraRows) * cellH + gridPad * 2
+@@ -313,6 +315,7 @@
+     // ---------------------------------------------------------------- reloj
+     property string dateText: ""
+     property string timeText: ""
++    property string gooTime: ""     // "HHMM" for the gooey clock
+ 
+     function pad(n) {
+         return n < 10 ? "0" + n : "" + n;
+@@ -327,6 +330,7 @@
+         }
+         const h = n.getHours();
+         const mm = pad(n.getMinutes());
++        gooTime = pad(use24Hour ? h : (h % 12 || 12)) + mm;
+         const ss = showSeconds ? ":" + pad(n.getSeconds()) : "";
+         if (use24Hour) {
+             timeText = pad(h) + ":" + mm + ss;
+@@ -781,6 +785,20 @@
+                         hoverFx: root.fxHover
+                         onClicked: viewSwitch.restart()
+                     }
++
++                    // Colour or monochrome app icons
++                    NIconButton {
++                        Layout.preferredWidth: root.u * 6
++                        Layout.preferredHeight: root.u * 6
++                        size: root.u * 6
++                        iconName: root.monoIcons ? "mono-on" : "mono-off"
++                        toolTip: root.monoIcons ? S.tr(root.lang, "Colour icons") : S.tr(root.lang, "Monochrome icons")
++                        tipSide: "left"
++                        fontFamily: root.fTips
++                        typing: root.fxTyping
++                        hoverFx: root.fxHover
++                        onClicked: root.monoRequested(!root.monoIcons)
++                    }
+                 }
+ 
+                 // Fila de más usadas y recientes (la fila reservada de la cuadrícula 6x4)
+@@ -811,6 +829,7 @@
+                                 u: root.u
+                                 label: modelData.label
+                                 iconSource: modelData.icon
++                                mono: root.monoIcons
+                                 fontFamily: root.fApps
+                                 onClicked: root.launchQuick(modelData)
+                                 onRightClicked: (sx, sy) => root.openMenu(modelData.src === 0 ? root.popularModel : root.recentModel, modelData.row, sx, sy)
+@@ -829,6 +848,7 @@
+                     u: root.u
+ 
+                     AppView {
++                        mono: root.monoIcons
+                         id: allView
+                         opacity: root.viewFade
+                         anchors.fill: parent
+@@ -900,24 +920,34 @@
+         // Fecha y hora (arriba a la izquierda)
+         Column {
+             id: clockBlock
+-            anchors.left: parent.left
+-            anchors.top: parent.top
+-            anchors.leftMargin: root.u * 4
+-            anchors.topMargin: root.u * 4
+-            spacing: root.u * 0.8
++            // Centred on the app grid, just above the search bar
++            anchors.horizontalCenter: stack.horizontalCenter
++            anchors.bottom: stack.top
++            anchors.bottomMargin: root.u * 1.4
++            spacing: root.u * 1.0
+             opacity: 0
+ 
+-            Text {
+-                text: root.timeText
++            // Same digits as the desktop and lock screen clock
++            GooeyDigits {
++                anchors.horizontalCenter: parent.horizontalCenter
++                unit: root.u * 0.95
+                 color: "white"
+-                font.family: root.fClock
+-                font.pixelSize: root.u * 6
++                time: root.gooTime
++                duration: root.fxClock ? 600 : 0
++                Accessible.role: Accessible.StaticText
++                Accessible.name: root.timeText
+             }
+             Text {
+-                text: root.dateText
+-                color: "#BBBBBB"
++                anchors.horizontalCenter: parent.horizontalCenter
++                leftPadding: font.letterSpacing   // balances the gap after the last letter
++                // Same form as the desktop clock; the numeric style is kept if chosen
++                text: root.dateStyle === 1 ? root.dateText
++                    : (root.dateText, new Date().toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase())
++                color: "#A0A0A0"
+                 font.family: root.fClock
+-                font.pixelSize: root.u * 2.6
++                font.weight: Font.Medium
++                font.pixelSize: root.u * 1.6
++                font.letterSpacing: root.u * 0.3
+             }
+         }
+ 
+@@ -954,7 +984,8 @@
+                         { icon: "apagar",          sys: "system-shutdown",    tip: S.tr(root.lang, "Power off") },
+                         { icon: "reiniciar",       sys: "system-reboot",      tip: S.tr(root.lang, "Restart") },
+                         { icon: "suspender",       sys: "system-suspend",     tip: S.tr(root.lang, "Suspend") },
+-                        { icon: "cambiar-usuario", sys: "system-switch-user", tip: S.tr(root.lang, "Switch user") }
++                        { icon: "cambiar-usuario", sys: "system-switch-user", tip: S.tr(root.lang, "Switch user") },
++                        { icon: "cerrar-sesion",   sys: "system-log-out",     tip: S.tr(root.lang, "Log out") }
+                     ]
+                     delegate: NIconButton {
+                         required property var modelData
+Only in nd2/contents/ui/icons: cerrar-sesion.svg
+--- nondot/contents/ui/LauncherButton.qml
++++ nd2/contents/ui/LauncherButton.qml
+@@ -153,6 +153,33 @@
+         }
+     }
+ 
++    // Monochrome icons outside the launcher: tools/mono-theme.py makes and selects an icon theme
++    property int monoRuns: 0
++    function monoTheme(cmd) {
++        const file = decodeURIComponent(String(Qt.resolvedUrl("../tools/mono-theme.py")).replace(/^file:\/\//, ""));
++        monoRunner.connectSource("python3 '" + file.replace(/'/g, "'\\''") + "' " + cmd + " # " + (++monoRuns));
++    }
++    P5Support.DataSource {
++        id: monoRunner
++        engine: "executable"
++        onNewData: (sourceName, data) => {
++            disconnectSource(sourceName);
++            const state = String(data["stdout"]).trim();
++            if (data["exit code"] !== 0) {
++                console.warn("NonDotLauncher: monochrome icons: " + data["stderr"]);
++            } else if (root.dashWindow && (state === "on" || state === "off")) {
++                root.dashWindow.monoIcons = state === "on";
++            }
++        }
++    }
++    // A newly installed app gets its monochrome icon too
++    Connections {
++        target: root.rootModel
++        ignoreUnknownSignals: true
++        function onRefreshed() { if (root.dashWindow && root.dashWindow.monoIcons) monoSync.restart(); }
++    }
++    Timer { id: monoSync; interval: 2000; onTriggered: root.monoTheme("sync") }
++
+     // Si KWin no responde a tiempo, se abre en el monitor del widget
+     Timer {
+         id: queryTimeout
+@@ -220,6 +247,9 @@
+             w.animHover = Qt.binding(() => Plasmoid.configuration.animHover);
+             w.marqueeMode = Qt.binding(() => Plasmoid.configuration.marqueeMode);
+             w.animCardsMarquee = Qt.binding(() => Plasmoid.configuration.animCardsMarquee);
++            // The launcher changes at once; the dock and the desktop follow through the icon theme
++            w.monoRequested.connect(on => { w.monoIcons = on; root.monoTheme(on ? "on" : "off"); });
++            root.monoTheme("state");
+             w.rightPanelRequested.connect(mode => { Plasmoid.configuration.rightPanel = mode; });
+             w.fontClockName = Qt.binding(() => Plasmoid.configuration.fontClock);
+             w.fontSearchName = Qt.binding(() => Plasmoid.configuration.fontSearch);
+--- nondot/contents/ui/main.qml
++++ nd2/contents/ui/main.qml
+@@ -16,7 +16,7 @@
+     compactRepresentation: null
+     fullRepresentation: buttonComponent
+ 
+-    Plasmoid.icon: "start-here-kde"
++    Plasmoid.icon: "reddot-launcher"
+ 
+     Component {
+         id: buttonComponent
+--- nondot/contents/ui/ModeButton.qml
++++ nd2/contents/ui/ModeButton.qml
+@@ -1,8 +1,8 @@
+ import QtQuick
+ import "strings.js" as S
+ 
+-// Botón redondo con la letra M: cambia lo que se ve en la zona derecha
+-// (reproductor, tarjetas o nada). Usa el color y la opacidad de las tarjetas.
++// Botón redondo con un icono de disposición: cambia lo que se ve en la zona derecha
++// (reproductor, tarjetas o nada).
+ Item {
+     id: btn
+ 
+@@ -38,22 +38,15 @@
+     property bool tipOn: false
+     property int typed: 0
+ 
+-    Rectangle {
++    // Icono de la disposición: muestra qué hay ahora en la zona derecha
++    Image {
+         anchors.fill: parent
+-        radius: btn.size * 0.28
+-        color: btn.fill
+-        border.width: Math.max(1, Math.round(btn.u * 0.12))
+-        border.color: Qt.rgba(1, 1, 1, 0.2)
++        source: "icons/zona-" + btn.mode + ".svg"
++        sourceSize: Qt.size(256, 256)
++        smooth: true
++        mipmap: true
+         scale: mouse.pressed ? 0.93 : (btn.hoverFx && mouse.containsMouse ? 1.07 : 1.0)
+         Behavior on scale { NumberAnimation { duration: 90 } }
+-
+-        Text {
+-            anchors.centerIn: parent
+-            text: "M"
+-            color: btn.ink
+-            font.family: btn.fontFamily
+-            font.pixelSize: btn.size * 0.46
+-        }
+     }
+ 
+     Timer { id: tipDelay; interval: 350; onTriggered: btn.tipOn = true }

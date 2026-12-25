@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Category": "Window Management",
+    "Id": "reddot-swipe",
+    "Name": "App Swipe",
+    "Description": "Three-finger left/right swipe slides between apps, most recent first",
+    "EnabledByDefault": false,
+    "Version": "2.1",
+    "License": "MIT"
+  },
+  "X-KDE-Ordering": 60,
+  "X-Plasma-API": "declarativescript"
+}

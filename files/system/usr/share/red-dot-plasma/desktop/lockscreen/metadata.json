@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Shell","KPlugin":{"Id":"org.reddot.shell","Name":"Red Dot Lock Screen","Description":"KDE's lock screen with the gooey clock; everything else falls back to org.kde.plasma.desktop","License":"GPL-2.0+"},"X-KDE-ParentApp":"org.kde.plasmashell","X-Plasma-APIVersion":"2"}
