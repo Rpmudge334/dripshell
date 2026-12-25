@@ -5,18 +5,24 @@ on:
     - cron: '00 04 * * *'
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
   pull_request:
   workflow_dispatch:
 
 jobs:
-  build:
+  bluebuild:
     name: Build & Push OCI Image
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
-    uses: blue-build/github-action/.github/workflows/build.yml@v1
-    with:
-      recipe: recipe.yml
-    secrets:
-      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Build Custom Image
+        uses: blue-build/github-action@v1
+        with:
+          recipe: recipe.yml
+          cosign_private_key: ${{ secrets.SIGNING_SECRET }}
+          registry_token: ${{ github.token }}
+          pr_event_number: ${{ github.event.number }}
